@@ -1,0 +1,281 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>100 km Ultra Build Log</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#0b1120',
+              900: '#0f172a',
+              850: '#162032'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0b1120; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    .ai-filled { border-color: #10b981 !important; box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-16">
+
+  <!-- Full-viewport drop overlay -->
+  <div id="globalDropOverlay" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm border-4 border-dashed border-emerald-500 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+    <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
+      <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+    </div>
+    <h2 class="text-2xl font-bold text-white">Drop Garmin or Strava Screenshots</h2>
+    <p class="text-slate-400 mt-1 text-sm">Release to attach and open the session logger</p>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <img src="./icon-192.png" alt="Ultra Log" class="w-10 h-10 rounded-xl border border-slate-700/80 shadow-sm object-cover" onerror="this.style.display='none'">
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white leading-tight">100 km Ultra Build Log</h1>
+          <p class="text-xs text-slate-400">12–14.5 hr target · Z2 Cap 160–161 bpm · Max HR 203–204</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="openModalBtn" class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm px-3.5 py-2 rounded-lg transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Log Session
+        </button>
+        <button id="exportCsvBtn" class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition">CSV</button>
+        <button id="exportJsonBtn" class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition">JSON</button>
+        <label class="text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-lg border border-slate-700 transition cursor-pointer">
+          Import
+          <input id="importInput" type="file" accept=".json,.csv" class="hidden">
+        </label>
+        <button id="resetModalBtn" class="text-xs font-medium bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 px-3 py-2 rounded-lg border border-slate-800 transition">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Collapsible Baselines Strip -->
+    <details class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden group">
+      <summary class="px-4 py-3 cursor-pointer flex items-center justify-between text-sm font-medium text-slate-200 hover:bg-slate-800/40 select-none">
+        <span class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Core Context & Baselines
+        </span>
+        <span class="text-xs text-slate-500 group-open:rotate-180 transition-transform">▼</span>
+      </summary>
+      <div class="px-4 pb-4 pt-2 border-t border-slate-800/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800/60">
+          <div class="text-slate-400 uppercase tracking-wider text-[10px] mb-1">Targets</div>
+          <div class="text-slate-200">10-mi checkpoint → 100 km ultra (12–14.5 hr). Volume ramp to <strong>4+ hr/wk</strong>. Weight target: <strong>~81 kg</strong>.</div>
+        </div>
+        <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800/60">
+          <div class="text-slate-400 uppercase tracking-wider text-[10px] mb-1">Heart Rate Zones</div>
+          <div class="text-slate-200">Max HR: <strong>203–204 bpm</strong><br>Zone 2 cap: <strong>160–161 bpm</strong><br>Threshold (Z4): <strong>163–183 bpm</strong></div>
+        </div>
+        <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800/60">
+          <div class="text-slate-400 uppercase tracking-wider text-[10px] mb-1">Durability & Gear</div>
+          <div class="text-slate-200">Left lateral ankle sprain recovery (track 0–10 pain).<br>Shoes: <strong>Brooks Ghost Trail 1</strong> (heel-lock laced).</div>
+        </div>
+        <div class="bg-slate-950/60 p-3 rounded-lg border border-slate-800/60">
+          <div class="text-slate-400 uppercase tracking-wider text-[10px] mb-1">Key Structure</div>
+          <div class="text-slate-200">Rolling fast-finish sandwich long runs + easy treadmill 9:1 run/walk intervals.</div>
+        </div>
+      </div>
+    </details>
+
+    <!-- KPI Row -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Latest 7-Day Volume</div>
+        <div id="kpiVolume" class="text-2xl font-bold text-white mt-1">--</div>
+        <div class="text-[11px] text-slate-500 mt-1">Target: 4.0 hrs / week</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Total Logged Sessions</div>
+        <div id="kpiCount" class="text-2xl font-bold text-white mt-1">--</div>
+        <div id="kpiTotalTime" class="text-[11px] text-slate-500 mt-1">Total time: --</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Latest Avg HR</div>
+        <div id="kpiAvgHr" class="text-2xl font-bold text-emerald-400 mt-1">--</div>
+        <div id="kpiLatestPace" class="text-[11px] text-slate-500 mt-1">Latest pace: --</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Left Ankle Pain</div>
+        <div id="kpiAnkle" class="text-2xl font-bold text-emerald-400 mt-1">0/10</div>
+        <div class="text-[11px] text-slate-500 mt-1">Last logged session</div>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Weekly Volume vs 4h Target</h2>
+          <span class="text-[10px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">Hours</span>
+        </div>
+        <div class="h-52 relative"><canvas id="volumeChart"></canvas></div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Aerobic Efficiency (Pace vs HR)</h2>
+          <span class="text-[10px] text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded">Lower = Better</span>
+        </div>
+        <div class="h-52 relative"><canvas id="efficiencyChart"></canvas></div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold text-white">Left Ankle Pain History</h2>
+          <span class="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">0–10 Scale</span>
+        </div>
+        <div class="h-52 relative"><canvas id="ankleChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Session Log Table -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold text-white">Session Log</h2>
+        <div class="flex items-center gap-2 flex-wrap">
+          <input id="searchInput" type="text" placeholder="Search type or notes..." class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+          <select id="typeFilter" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="">All Types</option>
+            <option value="Outdoor Sandwich Long Run">Outdoor Sandwich</option>
+            <option value="Treadmill Easy Aerobic">Treadmill Easy</option>
+            <option value="Treadmill Recovery Flush">Treadmill Flush</option>
+            <option value="Baseline Reference">Baseline</option>
+            <option value="Easy Road">Easy Road</option>
+            <option value="Trail Run">Trail Run</option>
+          </select>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+          <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800 uppercase tracking-wider text-[10px]">
+            <tr>
+              <th class="px-3 py-2.5">Date</th>
+              <th class="px-3 py-2.5">Type</th>
+              <th class="px-3 py-2.5">Total</th>
+              <th class="px-3 py-2.5">Run / Walk</th>
+              <th class="px-3 py-2.5">Pace</th>
+              <th class="px-3 py-2.5">Avg HR</th>
+              <th class="px-3 py-2.5">Max HR</th>
+              <th class="px-3 py-2.5">Power</th>
+              <th class="px-3 py-2.5">Cadence</th>
+              <th class="px-3 py-2.5">Resp</th>
+              <th class="px-3 py-2.5">TE (Aer/Ana)</th>
+              <th class="px-3 py-2.5">HR Zones</th>
+              <th class="px-3 py-2.5">Ankle</th>
+              <th class="px-3 py-2.5">Notes</th>
+              <th class="px-3 py-2.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sessionTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add / Edit Session Modal -->
+  <div id="sessionModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold text-white">Log New Session</h3>
+          <p class="text-[11px] text-slate-400">Paste (Ctrl+V) or attach Garmin/Strava screenshots, or enter manually.</p>
+        </div>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="sessionForm" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editId">
+
+        <!-- Screenshot Tray -->
+        <div class="bg-slate-950/70 border border-dashed border-slate-700 rounded-xl p-3">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-medium text-slate-300">Screenshots (reference tray)</span>
+            <label class="text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2.5 py-1 rounded-md cursor-pointer border border-slate-700 transition">
+              + Add screenshot
+              <input id="screenshotInput" type="file" accept="image/*" multiple class="hidden">
+            </label>
+          </div>
+          <div id="screenshotTray" class="flex items-center gap-2 overflow-x-auto no-scrollbar min-h-[44px]">
+            <span class="text-[11px] text-slate-500 italic">No screenshots attached. Drop or paste images anywhere on screen.</span>
+          </div>
+        </div>
+
+        <!-- Core Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Date *</label>
+            <input id="fDate" type="date" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] text-slate-400 mb-1">Session Type *</label>
+            <input id="fType" type="text" list="typeOptions" required placeholder="e.g. Treadmill Easy Aerobic (9:1)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            <datalist id="typeOptions">
+              <option value="Outdoor Sandwich Long Run">
+              <option value="Treadmill Easy Aerobic">
+              <option value="Treadmill Recovery Flush">
+              <option value="Baseline Reference">
+              <option value="Easy Road">
+              <option value="Trail Run">
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Total Time (h:mm:ss) *</label>
+            <input id="fTotalTime" type="text" placeholder="1:02:04" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Run / Walk Split</label>
+            <input id="fRunWalk" type="text" placeholder="56:52 / 4:23" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Avg Pace (/km)</label>
+            <input id="fPace" type="text" placeholder="7:48" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Avg HR / Max HR</label>
+            <div class="flex gap-1.5">
+              <input id="fAvgHr" type="number" placeholder="150" class="w-1/2 bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+              <input id="fMaxHr" type="number" placeholder="170" class="w-1/2 bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Power (W)</label>
+            <input id="fPower" type="text" placeholder="274 W" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Cadence (spm)</label>
+            <input id="fCadence" type="text" placeholder="153 spm" class="
